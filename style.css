@@ -1,0 +1,193 @@
+:root {
+    --bg-sage: #b4c29e;
+    --card-1: #42302d;
+    --card-2: #e2ded5;
+    --card-3: #6c1816;
+    --btn-olive: #7c7c66;
+    --btn-olive-hover: #5e5e4b;
+}
+
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    background-color: var(--bg-sage);
+    font-family: 'Inter', sans-serif;
+    user-select: none;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Stage container holding the 3 overlapping scattered cards */
+.card-stage {
+    position: relative;
+    width: min(94vw, 760px);
+    height: min(62vh, 460px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+/* Individual card base styling */
+.deck-card {
+    position: absolute;
+    width: clamp(140px, 26vw, 224px);
+    aspect-ratio: 232 / 348;
+    border-radius: 24px;
+    box-shadow: 0 14px 28px rgba(34, 38, 26, 0.16), 0 4px 10px rgba(34, 38, 26, 0.08);
+    overflow: hidden;
+    cursor: default;
+    pointer-events: auto;
+    transform-origin: center center;
+    will-change: transform, opacity;
+    transform: translate(0px, 0px) rotate(0deg);
+    transition:
+        transform 0.18s ease-out,
+        opacity 0.18s ease-out,
+        box-shadow 0.22s ease;
+}
+
+/* Fallback placeholder card colors matching the user's mockup */
+.card-cat-1 {
+    background-color: var(--card-1);
+}
+
+.card-cat-2 {
+    background-color: var(--card-2);
+}
+
+.card-cat-3 {
+    background-color: var(--card-3);
+}
+
+/* When a PNG is loaded, allow transparent PNG cutouts/edges to display cleanly */
+.deck-card.has-png {
+    background-color: transparent;
+    box-shadow: none;
+    filter: drop-shadow(0 14px 22px rgba(34, 38, 26, 0.22));
+}
+
+.deck-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    pointer-events: none;
+    border-radius: 24px;
+}
+
+/* Gentle hover inspection lift on desktop (does NOT trigger a draw) */
+@media (hover: hover) {
+    .deck-card:hover {
+        z-index: 20 !important;
+        transform: translate(var(--tx, 0px), calc(var(--ty, 0px) - 14px))
+        rotate(calc(var(--rot, 0deg) * 0.65))
+        scale(1.035) !important;
+    }
+
+    .deck-card:not(.has-png):hover {
+        box-shadow: 0 22px 38px rgba(34, 38, 26, 0.24), 0 8px 16px rgba(34, 38, 26, 0.12);
+    }
+}
+
+/* Subtle category label visible only when hovering placeholder cards */
+.placeholder-tag {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+.deck-card:hover .placeholder-tag {
+    opacity: 0.55;
+}
+
+/* Bottom control wrapper guaranteed above stage */
+.controls-bar {
+    position: relative;
+    z-index: 50;
+    pointer-events: auto;
+    margin-top: clamp(14px, 3vh, 28px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+/* Double-outlined pill-shaped Jacquard 12 "draw" button matching mockup */
+.draw-button {
+    position: relative;
+    z-index: 50;
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 158px;
+    height: 46px;
+    padding: 0 38px;
+    border-radius: 9999px;
+    background-color: var(--bg-sage);
+    border: 3px solid var(--btn-olive);
+    color: var(--btn-olive);
+    font-family: 'Jacquard 12', serif;
+    font-size: 1.9rem;
+    line-height: 1;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    transition:
+        transform 0.15s ease-out,
+        background-color 0.2s ease,
+        border-color 0.2s ease,
+        color 0.2s ease;
+}
+
+/* Subtle inner hairline ring matching the mockup's double-outlined pill border */
+.draw-button::after {
+    content: '';
+    position: absolute;
+    inset: 2px;
+    border-radius: 9999px;
+    border: 1px solid rgba(124, 124, 102, 0.42);
+    pointer-events: none;
+}
+
+.draw-button:hover {
+    background-color: rgba(124, 124, 102, 0.14);
+    border-color: var(--btn-olive-hover);
+    color: var(--btn-olive-hover);
+    transform: translateY(-1px);
+}
+
+.draw-button:active {
+    transform: translateY(1px) scale(0.96);
+}
+
+.draw-button:focus-visible {
+    outline: 2px solid var(--btn-olive-hover);
+    outline-offset: 4px;
+}
+
+.font-jacquard {
+    font-family: 'Jacquard 12', serif;
+}

@@ -1,0 +1,264 @@
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Three-Category Asset Card Deck</title>
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Tailwind CSS for responsive layout -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Jacquard 12 for the gothic pixel-blackletter "draw" button & headers, Inter for clean UI -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Jacquard+12&display=swap" rel="stylesheet" />
+    </head>
+    <body>
+
+    <!-- Main Stage -->
+    <main class="w-full h-full flex flex-col items-center justify-center px-4">
+        <div id="cardStage" class="card-stage" aria-live="polite">
+        <!-- Category 1 Card -->
+        <div id="card1" class="deck-card card-cat-1" aria-label="Background Card">
+            <img id="img1" src="" alt="Background Card" class="hidden" />
+            <span id="tag1" class="placeholder-tag text-[#e2ded5]">Background</span>
+        </div>
+
+        <!-- Category 2 Card -->
+        <div id="card2" class="deck-card card-cat-2" aria-label="Reference Card">
+            <img id="img2" src="" alt="Reference Card" class="hidden" />
+            <span id="tag2" class="placeholder-tag text-[#42302d]">Reference</span>
+        </div>
+
+        <!-- Category 3 Card -->
+        <div id="card3" class="deck-card card-cat-3" aria-label="Words Card">
+            <img id="img3" src="" alt="Words Card" class="hidden" />
+            <span id="tag3" class="placeholder-tag text-[#e2ded5]">Words</span>
+        </div>
+        </div>
+
+        <!-- Bottom Center Pill Draw Button -->
+        <div class="controls-bar">
+        <button id="drawBtn" type="button" class="draw-button" aria-label="Draw three cards">
+            draw
+        </button>
+        </div>
+    </main>
+
+    <script>
+        /**
+         * ============================================================================
+         *  BUNDLED CATEGORY DECKS
+         * ============================================================================
+         */
+        const DECKS = {
+        category1: [
+            'assets/bg/cards.png',
+            'assets/bg/cards%20(1).png',
+            'assets/bg/cards%20(2).png',
+        ],
+        category2: [
+            'assets/ref/cards%20(6).png',
+            'assets/ref/cards%20(7).png',
+            'assets/ref/cards%20(8).png',
+            'assets/ref/cards%20(9).png',
+        ],
+        category3: [
+            'assets/word/cards%20(3).png',
+            'assets/word/cards%20(4).png',
+            'assets/word/cards%20(5).png',
+        ],
+        };
+
+        // Track last drawn card index per category to avoid back-to-back repeats
+        const lastDrawnIndex = {
+        category1: -1,
+        category2: -1,
+        category3: -1,
+        };
+
+        let staggerTimers = [];
+
+        // DOM References
+        const cardSlots = [
+        {
+            key: 'category1',
+            name: 'Background',
+            cardEl: document.getElementById('card1'),
+            imgEl: document.getElementById('img1'),
+            tagEl: document.getElementById('tag1'),
+        },
+        {
+            key: 'category2',
+            name: 'Reference',
+            cardEl: document.getElementById('card2'),
+            imgEl: document.getElementById('img2'),
+            tagEl: document.getElementById('tag2'),
+        },
+        {
+            key: 'category3',
+            name: 'Words',
+            cardEl: document.getElementById('card3'),
+            imgEl: document.getElementById('img3'),
+            tagEl: document.getElementById('tag3'),
+        },
+        ];
+
+        function fisherYatesShuffle(arr) {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+        }
+
+        function randomBetween(min, max) {
+        return Math.random() * (max - min) + min;
+        }
+
+        function pickRandomCard(categoryKey) {
+        const pool = DECKS[categoryKey] || [];
+        if (pool.length === 0) {
+            return { src: null, index: -1 };
+        }
+        if (pool.length === 1) {
+            lastDrawnIndex[categoryKey] = 0;
+            return { src: pool[0], index: 0 };
+        }
+
+        let nextIndex;
+        do {
+            nextIndex = Math.floor(Math.random() * pool.length);
+        } while (nextIndex === lastDrawnIndex[categoryKey]);
+
+        lastDrawnIndex[categoryKey] = nextIndex;
+        return { src: pool[nextIndex], index: nextIndex };
+        }
+
+        function applyCardVisual(slot, drawn) {
+        if (drawn.src) {
+            slot.imgEl.src = drawn.src;
+            slot.imgEl.classList.remove('hidden');
+            slot.tagEl.classList.add('hidden');
+            slot.cardEl.classList.add('has-png');
+            slot.cardEl.setAttribute('aria-label', `${slot.name} Card ${drawn.index + 1}`);
+        } else {
+            slot.imgEl.src = '';
+            slot.imgEl.classList.add('hidden');
+            slot.tagEl.classList.remove('hidden');
+            slot.cardEl.classList.remove('has-png');
+            slot.cardEl.setAttribute('aria-label', `${slot.name} Placeholder Card`);
+        }
+        }
+
+        function getResponsiveBaseSlots() {
+        const vw = window.innerWidth;
+        if (vw < 480) {
+            const spread = Math.min(96, vw * 0.22);
+            return [-spread, 0, spread];
+        }
+        if (vw < 768) {
+            return [-132, 0, 132];
+        }
+        return [-172, 0, 172];
+        }
+
+        /**
+         * Draws 1 random card from each of the 3 categories, shuffles their left-to-right
+         * order and overlapping z-index stack, applies organic scatter & tilt, and reveals
+         * them with a quick 180ms subtle pop-up directly in place.
+         */
+        function drawCards() {
+        try {
+            staggerTimers.forEach((id) => clearTimeout(id));
+            staggerTimers = [];
+
+            const shuffledSlots = fisherYatesShuffle(getResponsiveBaseSlots());
+            const shuffledZIndices = fisherYatesShuffle([1, 2, 3]);
+            const revealOrder = fisherYatesShuffle([0, 1, 2]);
+
+            const maxSafeX = Math.max(40, (window.innerWidth * 0.5) - 95);
+            const maxSafeY = Math.max(24, (window.innerHeight * 0.28) - 85);
+
+            cardSlots.forEach((slot, idx) => {
+            const el = slot.cardEl;
+
+            // 1. Pick random card from this category's deck
+            const drawn = pickRandomCard(slot.key);
+            applyCardVisual(slot, drawn);
+
+            // 2. Compute randomized scatter coordinates & tilt angle clamped within viewport
+            const rawX = shuffledSlots[idx] + randomBetween(-36, 36);
+            const rawY = randomBetween(-45, 36);
+            const targetX = Math.round(Math.max(-maxSafeX, Math.min(maxSafeX, rawX)));
+            const targetY = Math.round(Math.max(-maxSafeY, Math.min(maxSafeY, rawY)));
+
+            const steepTilt = Math.random() < 0.22;
+            const maxAngle = steepTilt ? 34 : 26;
+            const targetRot = Number(randomBetween(-maxAngle, maxAngle).toFixed(1));
+
+            el.style.setProperty('--tx', `${targetX}px`);
+            el.style.setProperty('--ty', `${targetY}px`);
+            el.style.setProperty('--rot', `${targetRot}deg`);
+            el.style.zIndex = String(shuffledZIndices[idx]);
+
+            // 3. Subtle 180ms ease-out pop-up directly in scattered spot (scale 0.94 -> 1.0)
+            el.style.transition = 'none';
+            el.style.opacity = '0';
+            el.style.transform = `translate(${targetX}px, ${targetY}px) rotate(${targetRot}deg) scale(0.94)`;
+
+            // Force reflow so initial hidden/scaled frame registers cleanly
+            void el.offsetWidth;
+
+            const staggerDelay = revealOrder[idx] * 35;
+            const timerId = setTimeout(() => {
+                el.style.transition =
+                'transform 0.18s ease-out, opacity 0.18s ease-out, box-shadow 0.22s ease';
+                el.style.opacity = '1';
+                el.style.transform = `translate(${targetX}px, ${targetY}px) rotate(${targetRot}deg) scale(1)`;
+            }, staggerDelay);
+
+            staggerTimers.push(timerId);
+            });
+        } catch (err) {
+            console.error('Draw error:', err);
+        }
+        }
+
+        /**
+         * ============================================================================
+         *  EVENT WIRING (Draw Button + Spacebar; Cards Never Trigger Draw)
+         * ============================================================================
+         */
+        window.addEventListener('DOMContentLoaded', () => {
+        try {
+            // Draw button click listener
+            const drawBtn = document.getElementById('drawBtn');
+            drawBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            drawCards();
+            });
+
+            // Spacebar triggers a draw unless a form control has focus
+            window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                const activeTag = document.activeElement ? document.activeElement.tagName : '';
+                if (activeTag !== 'INPUT' && activeTag !== 'TEXTAREA' && activeTag !== 'BUTTON') {
+                e.preventDefault();
+                drawCards();
+                }
+            }
+            });
+
+            // Draw the initial hand
+            drawCards();
+        } catch (initErr) {
+            console.error('Initialization error:', initErr);
+            drawCards();
+        }
+        });
+    </script>
+    </body>
+</html>
